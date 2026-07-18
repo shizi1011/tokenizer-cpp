@@ -1,0 +1,26 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <iostream>
+#include <unordered_map>
+
+#include "core.h"
+
+using Vocab = std::unordered_map<Pair, uint32_t, PairHash>;
+class Tokenizer {
+private:
+  const char *pattern_str;
+  pcre2_code *complied_pattern;
+
+public:
+  Vocab merges;
+
+  Tokenizer(const char *pattern_str = GPT4_PATTERN);
+  ~Tokenizer();
+
+  void train_vocab(const char *text, uint32_t vocab_size,
+                   size_t buffer_size = BUFFER_LINES);
+  std::vector<uint32_t> encode(const char *text);
+  std::string decode(const std::vector<uint32_t> &ids);
+};
