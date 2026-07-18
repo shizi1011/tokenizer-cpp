@@ -1,0 +1,11 @@
+build/
+.vscode/
+.idea/
+data/
+*.o
+*.obj
+*.exe
+*.out
+*.log
+compile_flags.txt
+
