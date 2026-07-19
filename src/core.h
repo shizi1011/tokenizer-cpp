@@ -6,26 +6,32 @@
 #include <utility>
 #include <vector>
 
-// #define GPT4_PATTERN \
-//   "'(?i:[sdmt]|ll|ve|re)|[^\\r\\n\\p{L}\\p{N}]?+\\p{L}+|\\p{N}{1,3}|?[^" \
-//   "\\s\\p{L}\\p{N}]++[\\r\\n]*|\\s*[\\r\\n]|\\s+(?!\\S)|\\s+'"
+#define PCRE2_CODE_UNIT_WIDTH 8
+#include <pcre2.h>
 
-const size_t MAX_NUM_THREADS = 4;
-const size_t BUFFER_LINES = 8192;
+static const char *GPT4_PATTERN =
+    "'(?i:[sdmt]|ll|ve|re)|[^\\r\\n\\p{L}\\p{N}]?+\\p{L}+|\\p{N}{1,3}| "
+    "?[^\\s\\p{L}\\p{N}]++[\\r\\n]*|\\s*[\\r\\n]|\\s+(?!\\S)|\\s+";
 
-struct Pair {
-  uint32_t first;
-  uint32_t second;
-  bool operator==(const Pair &other) const {
-    return first == other.first && second == other.second;
-  }
-  bool operator>(const Pair &other) const {
-    if (first != other.first) {
-      return first > other.first;
-    }
-    return second > other.second;
-  }
-};
+static const size_t MAX_NUM_THREADS = 4;
+static const size_t BUFFER_LINES = 8192;
+
+// struct Pair {
+//   uint32_t first;
+//   uint32_t second;
+//   bool operator==(const Pair &other) const {
+//     return first == other.first && second == other.second;
+//   }
+//   bool operator>(const Pair &other) const {
+//     if (first != other.first) {
+//       return first > other.first;
+//     }
+//     return second > other.second;
+//   }
+// };
+
+using Pair = std::pair<uint32_t, uint32_t>;
+
 struct PairHash {
   size_t operator()(const Pair &p) const {
     return (static_cast<uint64_t>(p.first) << 32) | p.second;
