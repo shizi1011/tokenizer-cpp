@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <utility>
 #include <vector>
 
@@ -81,7 +80,6 @@ struct Word {
   }
 };
 struct WordCounts {
-  // std::vector<std::vector<uint32_t>> words;
   std::vector<Word> words;
   std::vector<uint32_t> counts;
 };

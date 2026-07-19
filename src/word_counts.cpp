@@ -1,6 +1,8 @@
 #include "word_counts.h"
-#include "general.h"
 #include "thread_pool.h"
+
+#include <iostream>
+
 // --- Serialization ---
 bool serialize_word_counts_binary(const std::string &filename,
                                   const WordCounts &wc) {
@@ -132,16 +134,16 @@ void save_word_counts(const std::string &filename, const WordCounts &wc) {
   }
 }
 
-WordCounts word_count_stream_buffer(std::ifstream &fp) {
+WordCounts word_count_stream_buffer(std::ifstream &fp, pcre2_code *re) {
   int errornumber;
   PCRE2_SIZE erroroffset;
 
   // 1. Compile Regex Pattern
-  pcre2_code *re =
-      pcre2_compile((PCRE2_SPTR)GPT4_PATTERN, PCRE2_ZERO_TERMINATED, PCRE2_UTF,
-                    &errornumber, &erroroffset, nullptr);
-
-  if (re == nullptr) {
+  if (!re) {
+    re = pcre2_compile((PCRE2_SPTR)GPT4_PATTERN, PCRE2_ZERO_TERMINATED,
+                       PCRE2_UTF, &errornumber, &erroroffset, nullptr);
+  }
+  if (!re) {
     PCRE2_UCHAR buffer[256];
     pcre2_get_error_message(errornumber, buffer, sizeof(buffer));
     std::cerr << "PCRE2 compilation failed at offset " << erroroffset << ": "
@@ -149,6 +151,9 @@ WordCounts word_count_stream_buffer(std::ifstream &fp) {
     return {};
   }
   pcre2_jit_compile(re, PCRE2_JIT_COMPLETE);
+  // #ifdef PCRE2_JIT
+  //   pcre2_jit_compile(complied_pattern, PCRE2_JIT_COMPLETE);
+  // #endif
 
   WordMap global_counts;
 
@@ -263,32 +268,6 @@ WordCounts word_count_stream_buffer(std::ifstream &fp) {
     wc.counts.push_back(count);
   }
 
-  pcre2_code_free(re);
+  // pcre2_code_free(re);
   return wc;
-}
-
-int main(int argc, char *argv[]) {
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <directory>\n";
-    return 1;
-  }
-
-  std::ifstream fp(argv[1]);
-  if (!fp) {
-    std::cerr << "Failed to open file: " << argv[1] << "\n";
-    return 1;
-  }
-
-  auto start = std::chrono::steady_clock::now();
-
-  WordCounts wc = word_count_stream_buffer(fp);
-
-  auto end = std::chrono::steady_clock::now();
-  std::chrono::duration<double> time_taken = end - start;
-
-  std::cout << "Elapsed wall-clock time for word_count: " << time_taken.count()
-            << " seconds\n";
-  serialize_word_counts_binary("word_counts.bin", wc);
-  save_word_counts("word_counts.txt", wc);
-  return EXIT_SUCCESS;
 }

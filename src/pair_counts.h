@@ -1,14 +1,10 @@
-#include <algorithm>
+#pragma once
+
 #include <cstdint>
-#include <fstream>
-#include <iostream>
-#include <queue>
-#include <thread>
 #include <unordered_map>
 #include <unordered_set>
-#include <vector>
 
-#include "general.h"
+#include "core.h"
 
 using PairCounts = std::unordered_map<Pair, uint32_t, PairHash>;
 using Vocab = std::unordered_map<Pair, uint32_t, PairHash>;
@@ -36,7 +32,7 @@ void count_pairs_parallel(const WordCounts &wc, size_t num_threads,
                           PairCounts &global_pc, Wtu &global_wtu);
 
 // --- Deserialization ---
-bool deserialize_word_counts_binary(const std::string &filename,
-                                    WordCounts &wc);
+// bool deserialize_word_counts_binary(const std::string &filename,
+//                                     WordCounts &wc);
 
 void train_vocab(WordCounts wc, uint32_t vocab_size);
