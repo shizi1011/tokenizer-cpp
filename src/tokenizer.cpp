@@ -147,11 +147,20 @@ bool Tokenizer::save_vocab(const char *FILENAME) {
   out.write(reinterpret_cast<const char *>(&num_merges), sizeof(num_merges));
 
   // 2. Write the vocabs
+  std::vector<MergeEntry> entries;
+
+  entries.reserve(num_merges);
   for (const auto &[key, value] : merges) {
-    out.write(reinterpret_cast<const char *>(&key.first), sizeof(uint32_t));
-    out.write(reinterpret_cast<const char *>(&key.second), sizeof(uint32_t));
-    out.write(reinterpret_cast<const char *>(&value), sizeof(uint32_t));
+    entries.emplace_back(key.first, key.second, value);
   }
+
+  out.write(reinterpret_cast<const char *>(entries.data()),
+            num_merges * sizeof(MergeEntry));
+  // for (const auto &[key, value] : merges) {
+  //   out.write(reinterpret_cast<const char *>(&key.first), sizeof(uint32_t));
+  //   out.write(reinterpret_cast<const char *>(&key.second), sizeof(uint32_t));
+  //   out.write(reinterpret_cast<const char *>(&value), sizeof(uint32_t));
+  // }
   return out.good();
 }
 
@@ -159,27 +168,39 @@ bool Tokenizer::load_vocab(const char *FILENAME) {
 
   // Open file in binary mode
   std::ifstream in(FILENAME, std::ios::binary);
+
   if (!in) {
     std::cerr << "Failed to open file for binary reading: " << FILENAME << "\n";
     return false;
   }
 
   // 1. Read the total number of vocab
-
   size_t num_merges = 0;
   in.read(reinterpret_cast<char *>(&num_merges), sizeof(num_merges));
 
   // 2. Pre-allocate and read the vocab
+  std::vector<MergeEntry> entries;
+
+  entries.resize(num_merges);
+  in.read(reinterpret_cast<char *>(entries.data()),
+          num_merges * sizeof(MergeEntry));
+
   merges.clear();
   merges.reserve(num_merges);
-  for (size_t i = 0; i < num_merges; ++i) {
-    Pair p;
-    in.read(reinterpret_cast<char *>(&p.first), sizeof(uint32_t));
-    in.read(reinterpret_cast<char *>(&p.second), sizeof(uint32_t));
-    uint32_t id;
-    in.read(reinterpret_cast<char *>(&id), sizeof(uint32_t));
-    merges.insert({p, id});
+
+  for (const auto &entry : entries) {
+    merges.emplace(Pair{entry.first, entry.second}, entry.id);
   }
+  // merges.clear();
+  // merges.reserve(num_merges);
+  // for (size_t i = 0; i < num_merges; ++i) {
+  //   Pair p;
+  //   in.read(reinterpret_cast<char *>(&p.first), sizeof(uint32_t));
+  //   in.read(reinterpret_cast<char *>(&p.second), sizeof(uint32_t));
+  //   uint32_t id;
+  //   in.read(reinterpret_cast<char *>(&id), sizeof(uint32_t));
+  //   merges.insert({p, id});
+  // }
   return in.good();
 }
 
@@ -202,7 +223,8 @@ std::vector<uint32_t> Tokenizer::encode(const char *text) {
     std::vector<uint32_t> ids;
     ids.reserve(ids.size() + len);
     for (size_t i = start; i < end; ++i) {
-      // 3. Cast to unsigned char first to prevent negative byte sign-extension
+      // 3. Cast to unsigned char first to prevent negative byte
+      // sign-extension
       ids.push_back(static_cast<uint32_t>(static_cast<unsigned char>(text[i])));
     }
     while (ids.size() >= 2) {

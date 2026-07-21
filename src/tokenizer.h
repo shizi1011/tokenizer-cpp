@@ -16,6 +16,12 @@ private:
   const char *pattern_str;
   pcre2_code *complied_pattern;
 
+  struct MergeEntry {
+    uint32_t first;
+    uint32_t second;
+    uint32_t id;
+  };
+
 public:
   Vocab merges;
 
