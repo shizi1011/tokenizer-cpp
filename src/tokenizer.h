@@ -22,8 +22,10 @@ public:
   Tokenizer(const char *pattern_str = GPT4_PATTERN);
   ~Tokenizer();
 
-  void train_vocab(const char *text, uint32_t vocab_size,
+  void train_vocab(const char *FILENAME, uint32_t vocab_size,
                    size_t buffer_size = BUFFER_LINES);
+  bool save_vocab(const char *FILENAME);
+  bool load_vocab(const char *FILENAME);
   std::vector<uint32_t> encode(const char *text);
   std::string decode(const std::vector<uint32_t> &ids);
 };

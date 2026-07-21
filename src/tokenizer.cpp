@@ -133,6 +133,56 @@ void Tokenizer::train_vocab(const char *FILENAME, uint32_t vocab_size,
   }
 }
 
+bool Tokenizer::save_vocab(const char *FILENAME) {
+
+  // Open file in binary mode
+  std::ofstream out(FILENAME, std::ios::binary);
+  if (!out) {
+    std::cerr << "Failed to open file for binary writing: " << FILENAME << "\n";
+    return false;
+  }
+
+  // 1. Write the total number of vocab
+  size_t num_merges = merges.size();
+  out.write(reinterpret_cast<const char *>(&num_merges), sizeof(num_merges));
+
+  // 2. Write the vocabs
+  for (const auto &[key, value] : merges) {
+    out.write(reinterpret_cast<const char *>(&key.first), sizeof(uint32_t));
+    out.write(reinterpret_cast<const char *>(&key.second), sizeof(uint32_t));
+    out.write(reinterpret_cast<const char *>(&value), sizeof(uint32_t));
+  }
+  return out.good();
+}
+
+bool Tokenizer::load_vocab(const char *FILENAME) {
+
+  // Open file in binary mode
+  std::ifstream in(FILENAME, std::ios::binary);
+  if (!in) {
+    std::cerr << "Failed to open file for binary reading: " << FILENAME << "\n";
+    return false;
+  }
+
+  // 1. Read the total number of vocab
+
+  size_t num_merges = 0;
+  in.read(reinterpret_cast<char *>(&num_merges), sizeof(num_merges));
+
+  // 2. Pre-allocate and read the vocab
+  merges.clear();
+  merges.reserve(num_merges);
+  for (size_t i = 0; i < num_merges; ++i) {
+    Pair p;
+    in.read(reinterpret_cast<char *>(&p.first), sizeof(uint32_t));
+    in.read(reinterpret_cast<char *>(&p.second), sizeof(uint32_t));
+    uint32_t id;
+    in.read(reinterpret_cast<char *>(&id), sizeof(uint32_t));
+    merges.insert({p, id});
+  }
+  return in.good();
+}
+
 std::vector<uint32_t> Tokenizer::encode(const char *text) {
   const size_t text_len = std::strlen(text);
   // std::string text_str{text};
@@ -172,7 +222,7 @@ std::vector<uint32_t> Tokenizer::encode(const char *text) {
             best_idx = i;
             best_new_id = new_id;
           }
-        }
+        };
       }
       if (found_best) {
         ids[best_idx] = best_new_id;
@@ -209,7 +259,7 @@ std::string Tokenizer::decode(const std::vector<uint32_t> &ids) {
     uint32_t right = merge.first.second;
     uint32_t merged_id = merge.second;
 
-    // Bounds checking equivalent to Rust's ok_or_else
+    // Bounds checking
     if (left >= vocab.size() || right >= vocab.size()) {
       throw std::invalid_argument("Invalid token id in merge");
     }
